@@ -10,17 +10,23 @@ import {
 } from '../lib/firebase';
 import { ShieldCheck, Mail, Lock, User } from 'lucide-react';
 
-export default function AuthScreen() {
+const ALLOWED_DOMAIN = '@fishandgame.org.nz';
+
+export default function AuthScreen({ externalError = '' }) {
   const [isSignUp, setIsSignUp] = useState(false);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [error, setError] = useState('');
+  const [error, setError] = useState(externalError);
   const [loading, setLoading] = useState(false);
 
   const handleEmailAuth = async (e) => {
     e.preventDefault();
     setError('');
+    if (!email.trim().toLowerCase().endsWith(ALLOWED_DOMAIN)) {
+      setError(`Only ${ALLOWED_DOMAIN} email addresses are allowed.`);
+      return;
+    }
     setLoading(true);
     try {
       if (isSignUp) {

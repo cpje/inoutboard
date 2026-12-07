@@ -91,6 +91,7 @@ export default function App() {
       : { displayName: 'Demo User', email: 'demo@local' }
   );
   const [authLoading, setAuthLoading] = useState(isFirebaseConfigured);
+  const [authError, setAuthError] = useState('');
 
   const [staff, setStaff] = useState([]);
   const [selectedIds, setSelectedIds] = useState([]);
@@ -107,11 +108,21 @@ export default function App() {
     return () => clearInterval(id);
   }, []);
 
-  // Firebase Auth listener
+  // Firebase Auth listener (enforces @fishandgame.org.nz domain)
   useEffect(() => {
     if (!isFirebaseConfigured || !auth) return;
-    const unsub = onAuthStateChanged(auth, (firebaseUser) => {
-      setUser(firebaseUser);
+    const unsub = onAuthStateChanged(auth, async (firebaseUser) => {
+      if (
+        firebaseUser &&
+        !firebaseUser.email?.toLowerCase().endsWith('@fishandgame.org.nz')
+      ) {
+        await signOut(auth);
+        setUser(null);
+        setAuthError('Access restricted to @fishandgame.org.nz accounts.');
+      } else {
+        setUser(firebaseUser);
+        if (firebaseUser) setAuthError('');
+      }
       setAuthLoading(false);
     });
     return () => unsub();
@@ -298,7 +309,7 @@ export default function App() {
   }
 
   if (!user) {
-    return <AuthScreen />;
+    return <AuthScreen externalError={authError} />;
   }
 
   const selectedMembers = staff.filter((m) => selectedIds.includes(m.id));
