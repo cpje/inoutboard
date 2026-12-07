@@ -10,6 +10,7 @@
  */
 
 import admin from 'firebase-admin';
+import nodemailer from 'nodemailer';
 
 const serviceAccountRaw = process.env.FIREBASE_SERVICE_ACCOUNT;
 if (!serviceAccountRaw) {
@@ -24,6 +25,33 @@ admin.initializeApp({
 
 const db = admin.firestore();
 const ESCALATION_MINUTES = Number(process.env.ESCALATION_MINUTES || 15);
+
+async function sendEmail(toEmail, subject, text) {
+  const host = process.env.SMTP_HOST;
+  const user = process.env.SMTP_USER;
+  const pass = process.env.SMTP_PASS;
+  if (!host || !user || !pass || !toEmail) return;
+
+  const port = Number(process.env.SMTP_PORT || 587);
+  const transporter = nodemailer.createTransport({
+    host,
+    port,
+    secure: port === 465,
+    auth: { user, pass },
+  });
+
+  try {
+    await transporter.sendMail({
+      from: process.env.SMTP_FROM || user,
+      to: toEmail,
+      subject,
+      text,
+    });
+    console.log(`Email sent to ${toEmail}`);
+  } catch (err) {
+    console.error(`Email to ${toEmail} failed:`, err.message);
+  }
+}
 
 async function sendTeamsMessage(title, text) {
   const url = process.env.TEAMS_WEBHOOK_URL;
@@ -106,6 +134,7 @@ async function run() {
       console.log('[Stage 1]', msg);
 
       await Promise.all([
+        sendEmail(member.email, title, msg),
         sendTeamsMessage(title, msg),
         sendNtfy(title, msg),
         sendTwilioSms(member.phone, msg),
@@ -130,6 +159,7 @@ async function run() {
         console.log('[Stage 2]', msg);
 
         await Promise.all([
+          sendEmail(resp.email, title, msg),
           sendTeamsMessage(title, msg),
           sendNtfy(title, msg),
           sendTwilioSms(resp.phone, msg),

@@ -5,11 +5,14 @@ import {
   getPresetDatetimeLocal,
 } from '../lib/timeUtils';
 
+const DEFAULT_LOCATIONS = ['In Office', 'Working from home', 'Home', 'TOIL'];
+
 export default function BulkUpdateModal({
   isOpen,
   onClose,
   selectedMembers,
   allStaff,
+  recentLocations = [],
   onSubmit,
 }) {
   const isSingle = selectedMembers.length === 1;
@@ -122,11 +125,52 @@ export default function BulkUpdateModal({
               onChange={(e) => setLocation(e.target.value)}
               placeholder={
                 status === 'in'
-                  ? 'e.g., Main Office, Hatchery, Working from home'
+                  ? 'e.g., In Office, Working from home'
                   : 'e.g., Lake Taupō survey, Rangitikei River, Site visit'
               }
               className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
             />
+            {/* Default Location Pills */}
+            <div className="flex flex-wrap gap-1.5 mt-2">
+              {DEFAULT_LOCATIONS.map((loc) => (
+                <button
+                  key={loc}
+                  type="button"
+                  onClick={() => setLocation(loc)}
+                  className={`px-2.5 py-1 rounded-md text-xs font-medium transition ${
+                    location === loc
+                      ? 'bg-emerald-600 text-white'
+                      : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
+                  }`}
+                >
+                  {loc}
+                </button>
+              ))}
+            </div>
+            {/* User's 5 Most Recent Locations */}
+            {recentLocations.length > 0 && (
+              <div className="mt-2">
+                <div className="text-[11px] font-medium text-slate-400 uppercase tracking-wide mb-1">
+                  Your recent locations
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {recentLocations.map((loc) => (
+                    <button
+                      key={loc}
+                      type="button"
+                      onClick={() => setLocation(loc)}
+                      className={`px-2.5 py-1 rounded-md text-xs font-medium transition ${
+                        location === loc
+                          ? 'bg-emerald-600 text-white'
+                          : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200'
+                      }`}
+                    >
+                      {loc}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Check-in Time & Responsible Person (shown when OUT) */}

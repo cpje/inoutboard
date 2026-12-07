@@ -28,6 +28,12 @@ import BulkUpdateModal from './components/BulkUpdateModal';
 import ManageStaffModal from './components/ManageStaffModal';
 
 const DEMO_STORAGE_KEY = 'inoutboard_demo_staff_v1';
+const DEFAULT_LOCATIONS_LOWER = new Set([
+  'in office',
+  'working from home',
+  'home',
+  'toil',
+]);
 
 const INITIAL_DEMO_STAFF = [
   {
@@ -101,6 +107,18 @@ export default function App() {
 
   const [bulkModalMembers, setBulkModalMembers] = useState(null);
   const [manageModalOpen, setManageModalOpen] = useState(false);
+  const [recentLocations, setRecentLocations] = useState([]);
+
+  // Load this user's 5 most recent custom locations
+  useEffect(() => {
+    if (!user?.email) return;
+    try {
+      const saved = localStorage.getItem(`inoutboard_recent_${user.email.toLowerCase()}`);
+      if (saved) setRecentLocations(JSON.parse(saved));
+    } catch {
+      // ignore storage errors
+    }
+  }, [user]);
 
   // Tick every 30s so overdue badges and relative times stay fresh
   useEffect(() => {
@@ -231,6 +249,24 @@ export default function App() {
         batch.set(doc(db, 'staff', m.id), updateFields, { merge: true });
       }
       await batch.commit();
+    }
+
+    // Save custom location to this user's 5 most recent locations
+    const loc = payload.location?.trim();
+    if (loc && !DEFAULT_LOCATIONS_LOWER.has(loc.toLowerCase()) && user?.email) {
+      const nextRecent = [
+        loc,
+        ...recentLocations.filter((r) => r.toLowerCase() !== loc.toLowerCase()),
+      ].slice(0, 5);
+      setRecentLocations(nextRecent);
+      try {
+        localStorage.setItem(
+          `inoutboard_recent_${user.email.toLowerCase()}`,
+          JSON.stringify(nextRecent)
+        );
+      } catch {
+        // ignore storage errors
+      }
     }
 
     setBulkModalMembers(null);
@@ -513,6 +549,7 @@ export default function App() {
         onClose={() => setBulkModalMembers(null)}
         selectedMembers={bulkModalMembers || []}
         allStaff={staff}
+        recentLocations={recentLocations}
         onSubmit={(payload) => applyUpdates(bulkModalMembers, payload)}
       />
 

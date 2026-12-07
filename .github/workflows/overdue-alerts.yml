@@ -18,13 +18,19 @@ jobs:
         with:
           node-version: 20
 
-      - name: Install firebase-admin
-        run: npm install --no-save firebase-admin
+      - name: Install firebase-admin and nodemailer
+        run: npm install --no-save firebase-admin nodemailer
 
       - name: Run overdue check
         env:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
           ESCALATION_MINUTES: '15'
+          # Free Email via SMTP (e.g. Gmail App Password or Microsoft 365)
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASS: ${{ secrets.SMTP_PASS }}
+          SMTP_FROM: ${{ secrets.SMTP_FROM }}
           # Free alert channels (set whichever you want in GitHub Repo Secrets)
           TEAMS_WEBHOOK_URL: ${{ secrets.TEAMS_WEBHOOK_URL }}
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
