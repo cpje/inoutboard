@@ -496,11 +496,16 @@ export default function App() {
 
             <button
               type="button"
-              onClick={toggleSelectAllVisible}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 transition"
+              disabled={selectedMembers.length === 0}
+              onClick={() => setBulkModalMembers(selectedMembers)}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
+                selectedMembers.length > 0
+                  ? 'bg-emerald-600 text-white hover:bg-emerald-700'
+                  : 'bg-white border border-slate-200 text-slate-400 cursor-not-allowed'
+              }`}
             >
-              <CheckSquare className="h-3.5 w-3.5" />
-              Select Visible
+              <Edit3 className="h-3.5 w-3.5" />
+              Update Multiple{selectedMembers.length > 0 ? ` (${selectedMembers.length})` : ''}
             </button>
           </div>
         </div>
