@@ -4,6 +4,7 @@ service cloud.firestore {
     function isAllowedUser() {
       return request.auth != null
         && request.auth.token.email != null
+        && request.auth.token.email_verified == true
         && request.auth.token.email.matches('(?i).*@fishandgame\\.org\\.nz$');
     }
 

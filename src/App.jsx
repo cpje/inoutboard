@@ -126,7 +126,7 @@ export default function App() {
     return () => clearInterval(id);
   }, []);
 
-  // Firebase Auth listener (enforces @fishandgame.org.nz domain)
+  // Firebase Auth listener (enforces verified @fishandgame.org.nz accounts)
   useEffect(() => {
     if (!isFirebaseConfigured || !auth) return;
     const unsub = onAuthStateChanged(auth, async (firebaseUser) => {
@@ -137,6 +137,8 @@ export default function App() {
         await signOut(auth);
         setUser(null);
         setAuthError('Access restricted to @fishandgame.org.nz accounts.');
+      } else if (firebaseUser && !firebaseUser.emailVerified) {
+        setUser(null);
       } else {
         setUser(firebaseUser);
         if (firebaseUser) setAuthError('');

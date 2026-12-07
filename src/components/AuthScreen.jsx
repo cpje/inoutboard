@@ -1,12 +1,11 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   auth,
-  GoogleAuthProvider,
-  OAuthProvider,
-  signInWithPopup,
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
+  sendEmailVerification,
   updateProfile,
+  signOut,
 } from '../lib/firebase';
 import { ShieldCheck, Mail, Lock, User } from 'lucide-react';
 
@@ -18,41 +17,46 @@ export default function AuthScreen({ externalError = '' }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState(externalError);
+  const [notice, setNotice] = useState('');
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (externalError) setError(externalError);
+  }, [externalError]);
 
   const handleEmailAuth = async (e) => {
     e.preventDefault();
     setError('');
-    if (!email.trim().toLowerCase().endsWith(ALLOWED_DOMAIN)) {
+    setNotice('');
+    const trimmedEmail = email.trim();
+    if (!trimmedEmail.toLowerCase().endsWith(ALLOWED_DOMAIN)) {
       setError(`Only ${ALLOWED_DOMAIN} email addresses are allowed.`);
       return;
     }
     setLoading(true);
     try {
       if (isSignUp) {
-        const cred = await createUserWithEmailAndPassword(auth, email, password);
+        const cred = await createUserWithEmailAndPassword(auth, trimmedEmail, password);
         if (name.trim()) {
           await updateProfile(cred.user, { displayName: name.trim() });
         }
+        await sendEmailVerification(cred.user);
+        await signOut(auth);
+        setIsSignUp(false);
+        setPassword('');
+        setNotice(
+          `Verification email sent to ${trimmedEmail}. Please click the link in your inbox, then sign in.`
+        );
       } else {
-        await signInWithEmailAndPassword(auth, email, password);
+        const cred = await signInWithEmailAndPassword(auth, trimmedEmail, password);
+        if (!cred.user.emailVerified) {
+          await sendEmailVerification(cred.user);
+          await signOut(auth);
+          setError(
+            `Please verify your email address first. We've sent a new verification link to ${trimmedEmail}.`
+          );
+        }
       }
-    } catch (err) {
-      setError(err.message.replace('Firebase: ', ''));
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleProviderSignIn = async (providerName) => {
-    setError('');
-    setLoading(true);
-    try {
-      const provider =
-        providerName === 'google'
-          ? new GoogleAuthProvider()
-          : new OAuthProvider('microsoft.com');
-      await signInWithPopup(auth, provider);
     } catch (err) {
       setError(err.message.replace('Firebase: ', ''));
     } finally {
@@ -69,7 +73,7 @@ export default function AuthScreen({ externalError = '' }) {
           </div>
           <div>
             <h1 className="text-xl font-bold text-slate-900">Team In/Out Board</h1>
-            <p className="text-sm text-slate-500">Sign in to view and update team status</p>
+            <p className="text-sm text-slate-500">Sign in with your Fish &amp; Game email</p>
           </div>
         </div>
 
@@ -79,33 +83,11 @@ export default function AuthScreen({ externalError = '' }) {
           </div>
         )}
 
-        <div className="grid grid-cols-2 gap-3 mb-5">
-          <button
-            type="button"
-            disabled={loading}
-            onClick={() => handleProviderSignIn('microsoft')}
-            className="flex items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 transition"
-          >
-            Microsoft
-          </button>
-          <button
-            type="button"
-            disabled={loading}
-            onClick={() => handleProviderSignIn('google')}
-            className="flex items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 transition"
-          >
-            Google
-          </button>
-        </div>
-
-        <div className="relative my-5">
-          <div className="absolute inset-0 flex items-center">
-            <div className="w-full border-t border-slate-200" />
+        {notice && (
+          <div className="mb-4 rounded-lg bg-emerald-50 border border-emerald-200 px-3 py-2 text-sm text-emerald-800">
+            {notice}
           </div>
-          <div className="relative flex justify-center text-xs uppercase">
-            <span className="bg-white px-2 text-slate-400">Or with email</span>
-          </div>
-        </div>
+        )}
 
         <form onSubmit={handleEmailAuth} className="space-y-4">
           {isSignUp && (
@@ -134,7 +116,7 @@ export default function AuthScreen({ externalError = '' }) {
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="you@organization.org.nz"
+                placeholder="you@fishandgame.org.nz"
                 className="w-full rounded-lg border border-slate-300 pl-9 pr-3 py-2 text-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
               />
             </div>
@@ -172,6 +154,7 @@ export default function AuthScreen({ externalError = '' }) {
             onClick={() => {
               setIsSignUp(!isSignUp);
               setError('');
+              setNotice('');
             }}
             className="font-semibold text-emerald-600 hover:text-emerald-700"
           >
@@ -182,4 +165,3 @@ export default function AuthScreen({ externalError = '' }) {
     </div>
   );
 }
-
