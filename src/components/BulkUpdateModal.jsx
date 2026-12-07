@@ -5,7 +5,8 @@ import {
   getPresetDatetimeLocal,
 } from '../lib/timeUtils';
 
-const DEFAULT_LOCATIONS = ['In Office', 'Working from home', 'Home', 'TOIL'];
+const IN_LOCATIONS = ['In Office', 'Working from home'];
+const OUT_LOCATIONS = ['Home', 'TOIL', 'Lunch'];
 
 export default function BulkUpdateModal({
   isOpen,
@@ -18,7 +19,7 @@ export default function BulkUpdateModal({
   const isSingle = selectedMembers.length === 1;
   const first = selectedMembers[0];
 
-  const [status, setStatus] = useState('out');
+  const [status, setStatus] = useState('in');
   const [location, setLocation] = useState('');
   const [checkInTime, setCheckInTime] = useState('');
   const [responsiblePersonId, setResponsiblePersonId] = useState('');
@@ -31,7 +32,7 @@ export default function BulkUpdateModal({
       setCheckInTime(toDatetimeLocalValue(first.checkInTime));
       setResponsiblePersonId(first.responsiblePersonId || '');
     } else {
-      setStatus('out');
+      setStatus('in');
       setLocation('');
       setCheckInTime('');
       setResponsiblePersonId('');
@@ -46,10 +47,10 @@ export default function BulkUpdateModal({
       status,
       location: location.trim(),
       checkInTime:
-        status === 'out' && checkInTime
+        status === 'in' && checkInTime
           ? new Date(checkInTime).toISOString()
           : null,
-      responsiblePersonId: status === 'out' ? responsiblePersonId || null : null,
+      responsiblePersonId: status === 'in' ? responsiblePersonId || null : null,
     });
   };
 
@@ -91,24 +92,24 @@ export default function BulkUpdateModal({
               <button
                 type="button"
                 onClick={() => setStatus('in')}
-                className={`py-2.5 rounded-xl text-sm font-semibold border transition ${
+                className={`py-2.5 px-2 rounded-xl text-sm font-semibold border transition ${
                   status === 'in'
                     ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm'
                     : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
                 }`}
               >
-                Checked IN (At Work / Safe)
+                IN (Working — Office / WFH / Field)
               </button>
               <button
                 type="button"
                 onClick={() => setStatus('out')}
-                className={`py-2.5 rounded-xl text-sm font-semibold border transition ${
+                className={`py-2.5 px-2 rounded-xl text-sm font-semibold border transition ${
                   status === 'out'
-                    ? 'bg-amber-500 text-white border-amber-500 shadow-sm'
+                    ? 'bg-slate-700 text-white border-slate-700 shadow-sm'
                     : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
                 }`}
               >
-                Checked OUT (Field / Away)
+                OUT (Off Clock — Home / TOIL / Lunch)
               </button>
             </div>
           </div>
@@ -125,14 +126,14 @@ export default function BulkUpdateModal({
               onChange={(e) => setLocation(e.target.value)}
               placeholder={
                 status === 'in'
-                  ? 'e.g., In Office, Working from home'
-                  : 'e.g., Lake Taupō survey, Rangitikei River, Site visit'
+                  ? 'e.g., In Office, Working from home, Lake Taupō field work'
+                  : 'e.g., Home, TOIL, Lunch, Leave'
               }
               className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
             />
             {/* Default Location Pills */}
             <div className="flex flex-wrap gap-1.5 mt-2">
-              {DEFAULT_LOCATIONS.map((loc) => (
+              {(status === 'in' ? IN_LOCATIONS : OUT_LOCATIONS).map((loc) => (
                 <button
                   key={loc}
                   type="button"
@@ -173,8 +174,8 @@ export default function BulkUpdateModal({
             )}
           </div>
 
-          {/* Check-in Time & Responsible Person (shown when OUT) */}
-          {status === 'out' && (
+          {/* Check-in Time & Responsible Person (shown when IN / working) */}
+          {status === 'in' && (
             <>
               <div>
                 <label className="flex items-center gap-1.5 text-sm font-medium text-slate-700 mb-1">

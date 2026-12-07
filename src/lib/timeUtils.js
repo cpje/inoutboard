@@ -50,10 +50,10 @@ export function formatRelativeTime(value) {
 
 /**
  * Returns overdue info for a staff member.
- * Only people who are "out" with a checkInTime in the past are overdue.
+ * Only people who are "in" (working) with a checkInTime in the past are overdue.
  */
 export function getOverdueInfo(member, nowMs = Date.now()) {
-  if (member.status !== 'out' || !member.checkInTime) {
+  if (member.status !== 'in' || !member.checkInTime) {
     return { isOverdue: false, overdueMinutes: 0 };
   }
   const dueMs = new Date(member.checkInTime).getTime();

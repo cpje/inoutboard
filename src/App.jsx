@@ -33,6 +33,7 @@ const DEFAULT_LOCATIONS_LOWER = new Set([
   'working from home',
   'home',
   'toil',
+  'lunch',
 ]);
 
 const INITIAL_DEMO_STAFF = [
@@ -198,6 +199,12 @@ export default function App() {
 
   const filteredStaff = useMemo(() => {
     const q = search.trim().toLowerCase();
+    const userEmail = user?.email?.toLowerCase() || '';
+    const userName = currentActorName.toLowerCase();
+    const isCurrentUser = (m) =>
+      (userEmail && m.email?.toLowerCase() === userEmail) ||
+      (userName && m.name?.toLowerCase() === userName);
+
     return staff
       .filter((m) => {
         const { isOverdue } = getOverdueInfo(m, nowMs);
@@ -212,13 +219,13 @@ export default function App() {
         );
       })
       .sort((a, b) => {
-        // Float overdue people to the top
-        const aOver = getOverdueInfo(a, nowMs).isOverdue ? 1 : 0;
-        const bOver = getOverdueInfo(b, nowMs).isOverdue ? 1 : 0;
-        if (aOver !== bOver) return bOver - aOver;
+        // Always keep the logged-in user at the top, then alphabetical
+        const aMe = isCurrentUser(a) ? 1 : 0;
+        const bMe = isCurrentUser(b) ? 1 : 0;
+        if (aMe !== bMe) return bMe - aMe;
         return (a.name || '').localeCompare(b.name || '');
       });
-  }, [staff, search, filter, nowMs]);
+  }, [staff, search, filter, nowMs, user, currentActorName]);
 
   const saveDemoStaff = (next) => {
     setStaff(next);
@@ -256,19 +263,21 @@ export default function App() {
     // Save custom location to this user's 5 most recent locations
     const loc = payload.location?.trim();
     if (loc && !DEFAULT_LOCATIONS_LOWER.has(loc.toLowerCase()) && user?.email) {
-      const nextRecent = [
-        loc,
-        ...recentLocations.filter((r) => r.toLowerCase() !== loc.toLowerCase()),
-      ].slice(0, 5);
-      setRecentLocations(nextRecent);
-      try {
-        localStorage.setItem(
-          `inoutboard_recent_${user.email.toLowerCase()}`,
-          JSON.stringify(nextRecent)
-        );
-      } catch {
-        // ignore storage errors
-      }
+      setRecentLocations((prev) => {
+        const nextRecent = [
+          loc,
+          ...prev.filter((r) => r.toLowerCase() !== loc.toLowerCase()),
+        ].slice(0, 5);
+        try {
+          localStorage.setItem(
+            `inoutboard_recent_${user.email.toLowerCase()}`,
+            JSON.stringify(nextRecent)
+          );
+        } catch {
+          // ignore storage errors
+        }
+        return nextRecent;
+      });
     }
 
     setBulkModalMembers(null);
@@ -279,10 +288,9 @@ export default function App() {
     const nextStatus = member.status === 'in' ? 'out' : 'in';
     await applyUpdates([member], {
       status: nextStatus,
-      location: nextStatus === 'in' ? 'Main Office' : member.location || '',
-      checkInTime: nextStatus === 'in' ? null : member.checkInTime || null,
-      responsiblePersonId:
-        nextStatus === 'in' ? null : member.responsiblePersonId || null,
+      location: nextStatus === 'in' ? 'In Office' : 'Home',
+      checkInTime: null,
+      responsiblePersonId: null,
     });
   };
 
@@ -309,6 +317,15 @@ export default function App() {
     } else {
       const { id: docId, ...data } = newMember;
       await setDoc(doc(db, 'staff', docId), data);
+    }
+  };
+
+  const handleEditStaff = async (id, { name, role, email, phone }) => {
+    const fields = { name, role, email, phone };
+    if (!isFirebaseConfigured || !db) {
+      saveDemoStaff(staff.map((m) => (m.id === id ? { ...m, ...fields } : m)));
+    } else {
+      await setDoc(doc(db, 'staff', id), fields, { merge: true });
     }
   };
 
@@ -412,7 +429,7 @@ export default function App() {
               filter === 'in' ? 'border-emerald-500 ring-2 ring-emerald-500/20' : 'border-slate-200 hover:border-slate-300'
             }`}
           >
-            <div className="text-xs font-medium text-slate-500 uppercase">Checked In</div>
+            <div className="text-xs font-medium text-slate-500 uppercase">In (Working)</div>
             <div className="text-2xl font-bold text-emerald-600 mt-1">{stats.inCount}</div>
           </button>
 
@@ -420,11 +437,11 @@ export default function App() {
             type="button"
             onClick={() => setFilter(filter === 'out' ? 'all' : 'out')}
             className={`text-left p-4 rounded-xl border bg-white transition ${
-              filter === 'out' ? 'border-amber-500 ring-2 ring-amber-500/20' : 'border-slate-200 hover:border-slate-300'
+              filter === 'out' ? 'border-slate-500 ring-2 ring-slate-500/20' : 'border-slate-200 hover:border-slate-300'
             }`}
           >
-            <div className="text-xs font-medium text-slate-500 uppercase">Checked Out</div>
-            <div className="text-2xl font-bold text-amber-600 mt-1">{stats.outCount}</div>
+            <div className="text-xs font-medium text-slate-500 uppercase">Out (Off Clock)</div>
+            <div className="text-2xl font-bold text-slate-600 mt-1">{stats.outCount}</div>
           </button>
 
           <button
@@ -560,6 +577,7 @@ export default function App() {
         onClose={() => setManageModalOpen(false)}
         staff={staff}
         onAddStaff={handleAddStaff}
+        onEditStaff={handleEditStaff}
         onDeleteStaff={handleDeleteStaff}
       />
     </div>

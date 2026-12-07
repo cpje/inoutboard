@@ -1,13 +1,15 @@
 import React, { useState } from 'react';
-import { X, UserPlus, Trash2 } from 'lucide-react';
+import { X, UserPlus, Trash2, Edit3 } from 'lucide-react';
 
 export default function ManageStaffModal({
   isOpen,
   onClose,
   staff,
   onAddStaff,
+  onEditStaff,
   onDeleteStaff,
 }) {
+  const [editingId, setEditingId] = useState(null);
   const [name, setName] = useState('');
   const [role, setRole] = useState('');
   const [email, setEmail] = useState('');
@@ -15,19 +17,37 @@ export default function ManageStaffModal({
 
   if (!isOpen) return null;
 
-  const handleAdd = (e) => {
-    e.preventDefault();
-    if (!name.trim()) return;
-    onAddStaff({
-      name: name.trim(),
-      role: role.trim(),
-      email: email.trim(),
-      phone: phone.trim(),
-    });
+  const resetForm = () => {
+    setEditingId(null);
     setName('');
     setRole('');
     setEmail('');
     setPhone('');
+  };
+
+  const handleStartEdit = (member) => {
+    setEditingId(member.id);
+    setName(member.name || '');
+    setRole(member.role || '');
+    setEmail(member.email || '');
+    setPhone(member.phone || '');
+  };
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    if (!name.trim()) return;
+    const payload = {
+      name: name.trim(),
+      role: role.trim(),
+      email: email.trim(),
+      phone: phone.trim(),
+    };
+    if (editingId) {
+      onEditStaff(editingId, payload);
+    } else {
+      onAddStaff(payload);
+    }
+    resetForm();
   };
 
   return (
@@ -40,7 +60,10 @@ export default function ManageStaffModal({
           </div>
           <button
             type="button"
-            onClick={onClose}
+            onClick={() => {
+              resetForm();
+              onClose();
+            }}
             className="p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100"
           >
             <X className="h-5 w-5" />
@@ -48,8 +71,10 @@ export default function ManageStaffModal({
         </div>
 
         <div className="p-6 overflow-y-auto space-y-6">
-          <form onSubmit={handleAdd} className="space-y-3 bg-slate-50 p-4 rounded-xl border border-slate-200">
-            <h3 className="text-sm font-semibold text-slate-800">Add Person</h3>
+          <form onSubmit={handleSubmit} className="space-y-3 bg-slate-50 p-4 rounded-xl border border-slate-200">
+            <h3 className="text-sm font-semibold text-slate-800">
+              {editingId ? 'Edit Person' : 'Add Person'}
+            </h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <input
                 type="text"
@@ -81,12 +106,23 @@ export default function ManageStaffModal({
                 className="rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white focus:border-emerald-500 focus:outline-none"
               />
             </div>
-            <button
-              type="submit"
-              className="px-4 py-2 rounded-lg bg-emerald-600 text-sm font-semibold text-white hover:bg-emerald-700 transition"
-            >
-              Add to Board
-            </button>
+            <div className="flex items-center gap-2">
+              <button
+                type="submit"
+                className="px-4 py-2 rounded-lg bg-emerald-600 text-sm font-semibold text-white hover:bg-emerald-700 transition"
+              >
+                {editingId ? 'Save Changes' : 'Add to Board'}
+              </button>
+              {editingId && (
+                <button
+                  type="button"
+                  onClick={resetForm}
+                  className="px-3 py-2 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-200 transition"
+                >
+                  Cancel
+                </button>
+              )}
+            </div>
           </form>
 
           <div>
@@ -97,7 +133,9 @@ export default function ManageStaffModal({
               {staff.map((m) => (
                 <div
                   key={m.id}
-                  className="flex items-center justify-between px-4 py-2.5 bg-white text-sm"
+                  className={`flex items-center justify-between px-4 py-2.5 text-sm ${
+                    editingId === m.id ? 'bg-emerald-50/70' : 'bg-white'
+                  }`}
                 >
                   <div>
                     <div className="font-medium text-slate-900">{m.name}</div>
@@ -106,14 +144,27 @@ export default function ManageStaffModal({
                         'No contact info'}
                     </div>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => onDeleteStaff(m.id)}
-                    title={`Remove ${m.name}`}
-                    className="p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 transition"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </button>
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => handleStartEdit(m)}
+                      title={`Edit ${m.name}`}
+                      className="p-1.5 rounded-lg text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 transition"
+                    >
+                      <Edit3 className="h-4 w-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (editingId === m.id) resetForm();
+                        onDeleteStaff(m.id);
+                      }}
+                      title={`Remove ${m.name}`}
+                      className="p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 transition"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  </div>
                 </div>
               ))}
               {staff.length === 0 && (
@@ -128,4 +179,3 @@ export default function ManageStaffModal({
     </div>
   );
 }
-

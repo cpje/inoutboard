@@ -1,5 +1,5 @@
 /**
- * Checks Firestore for staff who are "out" and past their checkInTime.
+ * Checks Firestore for staff who are "in" (working) and past their checkInTime.
  * - Stage 1: Alerts the person when overdue.
  * - Stage 2: Escalates to their Responsible Person after ESCALATION_MINUTES (default 15).
  *
@@ -119,7 +119,7 @@ async function run() {
   const nowIso = new Date(nowMs).toISOString();
 
   for (const member of Object.values(staffMap)) {
-    if (member.status !== 'out' || !member.checkInTime) continue;
+    if (member.status !== 'in' || !member.checkInTime) continue;
 
     const dueMs = new Date(member.checkInTime).getTime();
     if (Number.isNaN(dueMs) || nowMs <= dueMs) continue;
