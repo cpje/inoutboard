@@ -4,6 +4,7 @@ import {
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
   sendEmailVerification,
+  sendPasswordResetEmail,
   updateProfile,
   signOut,
 } from '../lib/firebase';
@@ -57,6 +58,29 @@ export default function AuthScreen({ externalError = '' }) {
           );
         }
       }
+    } catch (err) {
+      setError(err.message.replace('Firebase: ', ''));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleForgotPassword = async () => {
+    setError('');
+    setNotice('');
+    const trimmedEmail = email.trim();
+    if (!trimmedEmail) {
+      setError('Enter your email address above, then click Forgot password.');
+      return;
+    }
+    if (!trimmedEmail.toLowerCase().endsWith(ALLOWED_DOMAIN)) {
+      setError(`Only ${ALLOWED_DOMAIN} email addresses are allowed.`);
+      return;
+    }
+    setLoading(true);
+    try {
+      await sendPasswordResetEmail(auth, trimmedEmail);
+      setNotice(`Password reset email sent to ${trimmedEmail}. Check your inbox (or Junk folder).`);
     } catch (err) {
       setError(err.message.replace('Firebase: ', ''));
     } finally {
@@ -123,7 +147,19 @@ export default function AuthScreen({ externalError = '' }) {
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">Password</label>
+            <div className="flex items-center justify-between mb-1">
+              <label className="block text-sm font-medium text-slate-700">Password</label>
+              {!isSignUp && (
+                <button
+                  type="button"
+                  disabled={loading}
+                  onClick={handleForgotPassword}
+                  className="text-xs font-medium text-emerald-600 hover:text-emerald-700"
+                >
+                  Forgot password?
+                </button>
+              )}
+            </div>
             <div className="relative">
               <Lock className="h-4 w-4 text-slate-400 absolute left-3 top-3" />
               <input

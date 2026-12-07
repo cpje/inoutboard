@@ -7,6 +7,7 @@ import {
   CheckCircle2,
   LogOut,
   Edit3,
+  Phone,
 } from 'lucide-react';
 import {
   formatDateTime,
@@ -139,6 +140,15 @@ export default function StaffRow({
         </div>
 
         <div className="flex items-center gap-1.5 shrink-0">
+          {member.phone && (
+            <a
+              href={`tel:${member.phone}`}
+              title={`Call ${member.name} (${member.phone})`}
+              className="p-1.5 rounded-lg text-slate-500 hover:text-emerald-700 hover:bg-emerald-50 transition"
+            >
+              <Phone className="h-4 w-4" />
+            </a>
+          )}
           <button
             type="button"
             onClick={() => onQuickToggle(member)}
