@@ -294,7 +294,14 @@ export default function App() {
     });
   };
 
-  const handleAddStaff = async ({ name, role, email, phone }) => {
+  const handleAddStaff = async ({
+    name,
+    role,
+    email,
+    phone,
+    emergencyContactName = '',
+    emergencyContactPhone = '',
+  }) => {
     const id = `staff_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
     const newMember = {
       id,
@@ -302,8 +309,10 @@ export default function App() {
       role,
       email,
       phone,
+      emergencyContactName,
+      emergencyContactPhone,
       status: 'in',
-      location: 'Main Office',
+      location: 'In Office',
       checkInTime: null,
       responsiblePersonId: null,
       updatedBy: currentActorName,
@@ -320,8 +329,25 @@ export default function App() {
     }
   };
 
-  const handleEditStaff = async (id, { name, role, email, phone }) => {
-    const fields = { name, role, email, phone };
+  const handleEditStaff = async (
+    id,
+    {
+      name,
+      role,
+      email,
+      phone,
+      emergencyContactName = '',
+      emergencyContactPhone = '',
+    }
+  ) => {
+    const fields = {
+      name,
+      role,
+      email,
+      phone,
+      emergencyContactName,
+      emergencyContactPhone,
+    };
     if (!isFirebaseConfigured || !db) {
       saveDemoStaff(staff.map((m) => (m.id === id ? { ...m, ...fields } : m)));
     } else {

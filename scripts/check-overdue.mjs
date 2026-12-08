@@ -53,19 +53,57 @@ async function sendEmail(toEmail, subject, text) {
   }
 }
 
-async function sendTeamsMessage(title, text) {
+async function sendTeamsMessage(title, text, mentions = []) {
   const url = process.env.TEAMS_WEBHOOK_URL;
   if (!url) return;
+
+  const validMentions = mentions.filter((m) => m && m.email && m.name);
+  const entities = validMentions.map((m) => ({
+    type: 'mention',
+    text: `<at>${m.name}</at>`,
+    mentioned: {
+      id: m.email,
+      name: m.name,
+    },
+  }));
+
+  const payload = {
+    type: 'message',
+    attachments: [
+      {
+        contentType: 'application/vnd.microsoft.card.adaptive',
+        content: {
+          $schema: 'http://adaptivecards.io/schemas/adaptive-card.json',
+          type: 'AdaptiveCard',
+          version: '1.4',
+          body: [
+            {
+              type: 'TextBlock',
+              text: title,
+              weight: 'Bolder',
+              size: 'Medium',
+              color: 'Attention',
+              wrap: true,
+            },
+            {
+              type: 'TextBlock',
+              text,
+              wrap: true,
+            },
+          ],
+          msteams: {
+            width: 'Full',
+            entities,
+          },
+        },
+      },
+    ],
+  };
+
   const res = await fetch(url, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      '@type': 'MessageCard',
-      '@context': 'http://schema.org/extensions',
-      themeColor: 'DC2626',
-      summary: title,
-      sections: [{ activityTitle: title, text }],
-    }),
+    body: JSON.stringify(payload),
   });
   if (!res.ok) console.error('Teams webhook failed:', res.status, await res.text());
 }
@@ -126,16 +164,33 @@ async function run() {
 
     const overdueMins = Math.floor((nowMs - dueMs) / 60000);
     const locationText = member.location || 'No location recorded';
+    const resp = member.responsiblePersonId
+      ? staffMap[member.responsiblePersonId]
+      : null;
+    const iceParts = [
+      member.emergencyContactName,
+      member.emergencyContactPhone,
+    ].filter(Boolean);
+    const iceText = iceParts.length > 0 ? ` | Emergency Contact: ${iceParts.join(' — ')}` : '';
+    const phoneText = member.phone ? ` | Mobile: ${member.phone}` : '';
 
-    // Stage 1: Notify the person themselves
+    // Stage 1: Notify the person themselves (and @mention them + responsible person in Teams)
     if (!member.overdueAlertSentAt) {
       const title = `Overdue Check-In: ${member.name}`;
       const msg = `${member.name} is ${overdueMins} min overdue for check-in. Location: ${locationText}. Please check in on the In/Out Board.`;
+      const teamsMentions = [member, resp].filter((p) => p?.email);
+      const memberTag = member.email ? `<at>${member.name}</at>` : member.name;
+      const respTag = resp
+        ? resp.email
+          ? ` (Responsible: <at>${resp.name}</at>)`
+          : ` (Responsible: ${resp.name})`
+        : '';
+      const teamsMsg = `${memberTag} is **${overdueMins} min overdue** for check-in.${respTag}\n\nLocation: ${locationText}${phoneText}${iceText}\n\nPlease check in on the In/Out Board.`;
       console.log('[Stage 1]', msg);
 
       await Promise.all([
         sendEmail(member.email, title, msg),
-        sendTeamsMessage(title, msg),
+        sendTeamsMessage(title, teamsMsg, teamsMentions),
         sendNtfy(title, msg),
         sendTwilioSms(member.phone, msg),
       ]);
@@ -150,26 +205,27 @@ async function run() {
     if (
       overdueMins >= ESCALATION_MINUTES &&
       !member.responsibleAlertSentAt &&
-      member.responsiblePersonId
+      resp
     ) {
-      const resp = staffMap[member.responsiblePersonId];
-      if (resp) {
-        const title = `ESCALATION: ${member.name} still overdue (${overdueMins}m)`;
-        const msg = `Attention ${resp.name}: ${member.name} is ${overdueMins} min overdue and has not checked in. Last known location: ${locationText}.`;
-        console.log('[Stage 2]', msg);
+      const title = `ESCALATION: ${member.name} still overdue (${overdueMins}m)`;
+      const msg = `Attention ${resp.name}: ${member.name} is ${overdueMins} min overdue and has not checked in. Last known location: ${locationText}.${phoneText}${iceText}`;
+      const teamsMentions = [resp, member].filter((p) => p?.email);
+      const respTag = resp.email ? `<at>${resp.name}</at>` : resp.name;
+      const memberTag = member.email ? `<at>${member.name}</at>` : member.name;
+      const teamsMsg = `Attention ${respTag}: ${memberTag} is **${overdueMins} min overdue** and has not checked in.\n\nLast known location: ${locationText}${phoneText}${iceText}`;
+      console.log('[Stage 2]', msg);
 
-        await Promise.all([
-          sendEmail(resp.email, title, msg),
-          sendTeamsMessage(title, msg),
-          sendNtfy(title, msg),
-          sendTwilioSms(resp.phone, msg),
-        ]);
+      await Promise.all([
+        sendEmail(resp.email, title, msg),
+        sendTeamsMessage(title, teamsMsg, teamsMentions),
+        sendNtfy(title, msg),
+        sendTwilioSms(resp.phone, msg),
+      ]);
 
-        await db
-          .collection('staff')
-          .doc(member.id)
-          .update({ responsibleAlertSentAt: nowIso });
-      }
+      await db
+        .collection('staff')
+        .doc(member.id)
+        .update({ responsibleAlertSentAt: nowIso });
     }
   }
 }

@@ -79,6 +79,19 @@ export default function StaffRow({
           {member.role && (
             <div className="text-xs text-slate-500 truncate">{member.role}</div>
           )}
+          {isOverdue && (member.emergencyContactName || member.emergencyContactPhone) && (
+            <div className="text-xs font-medium text-red-700 mt-0.5">
+              ICE: {member.emergencyContactName || 'Emergency'}{' '}
+              {member.emergencyContactPhone && (
+                <a
+                  href={`tel:${member.emergencyContactPhone}`}
+                  className="underline hover:text-red-900"
+                >
+                  {member.emergencyContactPhone}
+                </a>
+              )}
+            </div>
+          )}
         </div>
       </div>
 

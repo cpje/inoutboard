@@ -14,6 +14,8 @@ export default function ManageStaffModal({
   const [role, setRole] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
+  const [emergencyContactName, setEmergencyContactName] = useState('');
+  const [emergencyContactPhone, setEmergencyContactPhone] = useState('');
 
   if (!isOpen) return null;
 
@@ -23,6 +25,8 @@ export default function ManageStaffModal({
     setRole('');
     setEmail('');
     setPhone('');
+    setEmergencyContactName('');
+    setEmergencyContactPhone('');
   };
 
   const handleStartEdit = (member) => {
@@ -31,6 +35,8 @@ export default function ManageStaffModal({
     setRole(member.role || '');
     setEmail(member.email || '');
     setPhone(member.phone || '');
+    setEmergencyContactName(member.emergencyContactName || '');
+    setEmergencyContactPhone(member.emergencyContactPhone || '');
   };
 
   const handleSubmit = (e) => {
@@ -41,6 +47,8 @@ export default function ManageStaffModal({
       role: role.trim(),
       email: email.trim(),
       phone: phone.trim(),
+      emergencyContactName: emergencyContactName.trim(),
+      emergencyContactPhone: emergencyContactPhone.trim(),
     };
     if (editingId) {
       onEditStaff(editingId, payload);
@@ -105,6 +113,20 @@ export default function ManageStaffModal({
                 placeholder="Mobile e.g. +6421... (for SMS)"
                 className="rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white focus:border-emerald-500 focus:outline-none"
               />
+              <input
+                type="text"
+                value={emergencyContactName}
+                onChange={(e) => setEmergencyContactName(e.target.value)}
+                placeholder="Emergency Contact Name"
+                className="rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white focus:border-emerald-500 focus:outline-none"
+              />
+              <input
+                type="tel"
+                value={emergencyContactPhone}
+                onChange={(e) => setEmergencyContactPhone(e.target.value)}
+                placeholder="Emergency Contact Phone"
+                className="rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white focus:border-emerald-500 focus:outline-none"
+              />
             </div>
             <div className="flex items-center gap-2">
               <button
@@ -143,6 +165,14 @@ export default function ManageStaffModal({
                       {[m.role, m.email, m.phone].filter(Boolean).join(' • ') ||
                         'No contact info'}
                     </div>
+                    {(m.emergencyContactName || m.emergencyContactPhone) && (
+                      <div className="text-xs text-red-600/90 mt-0.5">
+                        ICE:{' '}
+                        {[m.emergencyContactName, m.emergencyContactPhone]
+                          .filter(Boolean)
+                          .join(' — ')}
+                      </div>
+                    )}
                   </div>
                   <div className="flex items-center gap-1">
                     <button
