@@ -169,11 +169,11 @@ export default function BulkUpdateModal({
 
           {/* Optional Field Check-In Section (when IN) */}
           {status === 'in' && (
-            <div className="border-t border-slate-100 pt-3">
+            <div className="border-t border-sky-100 dark:border-slate-800 pt-3">
               <button
                 type="button"
                 onClick={() => setShowFieldCheckIn((v) => !v)}
-                className="flex items-center justify-between w-full text-xs font-semibold text-slate-600 hover:text-slate-900"
+                className="flex items-center justify-between w-full text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"
               >
                 <span className="inline-flex items-center gap-1.5">
                   <Clock className="h-3.5 w-3.5 text-slate-400" />
@@ -189,14 +189,14 @@ export default function BulkUpdateModal({
               {showFieldCheckIn && (
                 <div className="mt-3 space-y-3">
                   <div>
-                    <label className="block text-xs font-medium text-slate-600 mb-1">
+                    <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">
                       Expected Check-In Time
                     </label>
                     <input
                       type="datetime-local"
                       value={checkInTime}
                       onChange={(e) => setCheckInTime(e.target.value)}
-                      className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+                      className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-500/20"
                     />
                     <div className="flex flex-wrap gap-1.5 mt-1.5">
                       {[
@@ -211,7 +211,7 @@ export default function BulkUpdateModal({
                           onClick={() =>
                             setCheckInTime(getPresetDatetimeLocal(p.mins))
                           }
-                          className="px-2.5 py-1 rounded-md bg-slate-100 hover:bg-slate-200 text-xs font-medium text-slate-700 transition"
+                          className="px-2.5 py-1 rounded-md bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-medium text-slate-700 dark:text-slate-300 transition"
                         >
                           {p.label}
                         </button>
@@ -220,7 +220,7 @@ export default function BulkUpdateModal({
                         <button
                           type="button"
                           onClick={() => setCheckInTime('')}
-                          className="px-2 py-1 text-xs text-slate-500 hover:text-red-600"
+                          className="px-2 py-1 text-xs text-slate-500 dark:text-slate-400 hover:text-red-600 dark:hover:text-red-400"
                         >
                           Clear
                         </button>
@@ -229,13 +229,13 @@ export default function BulkUpdateModal({
                   </div>
 
                   <div>
-                    <label className="block text-xs font-medium text-slate-600 mb-1">
+                    <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">
                       Responsible Person (notified if overdue)
                     </label>
                     <select
                       value={responsiblePersonId}
                       onChange={(e) => setResponsiblePersonId(e.target.value)}
-                      className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+                      className="w-full rounded-lg border border-slate-300 dark:border-slate-700 px-3 py-2 text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-500/20"
                     >
                       <option value="">— None —</option>
                       {allStaff.map((person) => (

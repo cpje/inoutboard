@@ -91,21 +91,21 @@ export default function ManageStaffModal({
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="Full Name *"
-                className="rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white focus:border-emerald-500 focus:outline-none"
+                className="rounded-lg border border-slate-300 dark:border-slate-700 px-3 py-2 text-sm bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:border-sky-500 focus:outline-none"
               />
               <input
                 type="text"
                 value={role}
                 onChange={(e) => setRole(e.target.value)}
                 placeholder="Role (optional)"
-                className="rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white focus:border-emerald-500 focus:outline-none"
+                className="rounded-lg border border-slate-300 dark:border-slate-700 px-3 py-2 text-sm bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:border-sky-500 focus:outline-none"
               />
               <input
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="Work Email (for Teams alerts)"
-                className="rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white focus:border-emerald-500 focus:outline-none"
+                className="rounded-lg border border-slate-300 dark:border-slate-700 px-3 py-2 text-sm bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:border-sky-500 focus:outline-none"
               />
               <select
                 value={office}
@@ -116,7 +116,7 @@ export default function ManageStaffModal({
                     setDefaultInLocation(`${nextOffice} Office`);
                   }
                 }}
-                className="rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white focus:border-emerald-500 focus:outline-none"
+                className="rounded-lg border border-slate-300 dark:border-slate-700 px-3 py-2 text-sm bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 focus:border-sky-500 focus:outline-none"
               >
                 <option value="">— Office —</option>
                 {OFFICES.map((o) => (
@@ -128,7 +128,7 @@ export default function ManageStaffModal({
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-slate-600 mb-1">
+              <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">
                 Default Sign-In Location (used for 1-click Sign In)
               </label>
               <input
@@ -136,7 +136,7 @@ export default function ManageStaffModal({
                 value={defaultInLocation}
                 onChange={(e) => setDefaultInLocation(e.target.value)}
                 placeholder="e.g., Mosgiel Office, Cromwell Office, Working from home"
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white focus:border-emerald-500 focus:outline-none"
+                className="w-full rounded-lg border border-slate-300 dark:border-slate-700 px-3 py-2 text-sm bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:border-sky-500 focus:outline-none"
               />
               <div className="flex flex-wrap gap-1.5 mt-1.5">
                 {DEFAULT_IN_PRESETS.map((loc) => (
@@ -146,8 +146,8 @@ export default function ManageStaffModal({
                     onClick={() => setDefaultInLocation(loc)}
                     className={`px-2 py-0.5 rounded text-xs transition ${
                       defaultInLocation === loc
-                        ? 'bg-emerald-600 text-white'
-                        : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-100'
+                        ? 'bg-sky-700 text-white'
+                        : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700'
                     }`}
                   >
                     {loc}
@@ -167,7 +167,7 @@ export default function ManageStaffModal({
                 <button
                   type="button"
                   onClick={resetForm}
-                  className="px-3 py-2 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-200 transition"
+                  className="px-3 py-2 rounded-lg text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition"
                 >
                   Cancel
                 </button>
