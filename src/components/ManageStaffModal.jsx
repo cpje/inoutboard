@@ -60,12 +60,12 @@ export default function ManageStaffModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
-      <div className="w-full max-w-xl rounded-2xl bg-white shadow-xl border border-slate-200 overflow-hidden max-h-[90vh] flex flex-col">
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4">
+      <div className="w-full max-w-xl rounded-2xl bg-white dark:bg-slate-900 shadow-xl border border-sky-200/70 dark:border-slate-800 overflow-hidden max-h-[90vh] flex flex-col">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-sky-100 dark:border-slate-800">
           <div className="flex items-center gap-2">
-            <UserPlus className="h-5 w-5 text-emerald-600" />
-            <h2 className="text-lg font-bold text-slate-900">Manage Team</h2>
+            <UserPlus className="h-5 w-5 text-sky-700 dark:text-sky-400" />
+            <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">Manage Team</h2>
           </div>
           <button
             type="button"
@@ -73,15 +73,15 @@ export default function ManageStaffModal({
               resetForm();
               onClose();
             }}
-            className="p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100"
+            className="p-1 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
         <div className="p-6 overflow-y-auto space-y-6">
-          <form onSubmit={handleSubmit} className="space-y-3 bg-slate-50 p-4 rounded-xl border border-slate-200">
-            <h3 className="text-sm font-semibold text-slate-800">
+          <form onSubmit={handleSubmit} className="space-y-3 bg-sky-50/60 dark:bg-slate-800/70 p-4 rounded-xl border border-sky-200/70 dark:border-slate-700">
+            <h3 className="text-sm font-semibold text-slate-800 dark:text-slate-200">
               {editingId ? 'Edit Person' : 'Add Person'}
             </h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -159,7 +159,7 @@ export default function ManageStaffModal({
             <div className="flex items-center gap-2 pt-1">
               <button
                 type="submit"
-                className="px-4 py-2 rounded-lg bg-emerald-600 text-sm font-semibold text-white hover:bg-emerald-700 transition"
+                className="px-4 py-2 rounded-lg bg-sky-700 text-sm font-semibold text-white hover:bg-sky-800 transition"
               >
                 {editingId ? 'Save Changes' : 'Add to Board'}
               </button>
@@ -176,27 +176,29 @@ export default function ManageStaffModal({
           </form>
 
           <div>
-            <h3 className="text-sm font-semibold text-slate-800 mb-2">
+            <h3 className="text-sm font-semibold text-slate-800 dark:text-slate-200 mb-2">
               Current Team ({staff.length})
             </h3>
-            <div className="divide-y divide-slate-100 border border-slate-200 rounded-xl overflow-hidden">
+            <div className="divide-y divide-slate-100 dark:divide-slate-800 border border-sky-200/70 dark:border-slate-800 rounded-xl overflow-hidden">
               {staff.map((m) => (
                 <div
                   key={m.id}
                   className={`flex items-center justify-between px-4 py-2.5 text-sm ${
-                    editingId === m.id ? 'bg-emerald-50/70' : 'bg-white'
+                    editingId === m.id
+                      ? 'bg-sky-50 dark:bg-sky-950/50'
+                      : 'bg-white dark:bg-slate-900'
                   }`}
                 >
                   <div>
-                    <div className="font-medium text-slate-900 flex items-center gap-2">
+                    <div className="font-medium text-slate-900 dark:text-slate-100 flex items-center gap-2">
                       <span>{m.name}</span>
                       {m.office && (
-                        <span className="text-[11px] font-medium px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">
+                        <span className="text-[11px] font-medium px-1.5 py-0.5 rounded bg-sky-50 dark:bg-slate-800 text-sky-700 dark:text-sky-300">
                           {m.office}
                         </span>
                       )}
                     </div>
-                    <div className="text-xs text-slate-500">
+                    <div className="text-xs text-slate-500 dark:text-slate-400">
                       {[
                         m.role,
                         m.defaultInLocation ? `Default: ${m.defaultInLocation}` : null,
