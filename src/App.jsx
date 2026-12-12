@@ -6,15 +6,14 @@ import {
   onSnapshot,
   setDoc,
   deleteDoc,
+  deleteField,
   writeBatch,
   query,
   orderBy,
 } from 'firebase/firestore';
 import {
   ShieldCheck,
-  Search,
   Users,
-  CheckSquare,
   LogOut as LogOutIcon,
   AlertTriangle,
   UserPlus,
@@ -30,6 +29,8 @@ import ManageStaffModal from './components/ManageStaffModal';
 const DEMO_STORAGE_KEY = 'inoutboard_demo_staff_v1';
 const DEFAULT_LOCATIONS_LOWER = new Set([
   'in office',
+  'mosgiel office',
+  'cromwell office',
   'working from home',
   'home',
   'toil',
@@ -42,10 +43,11 @@ const INITIAL_DEMO_STAFF = [
     name: 'Alex Morgan',
     role: 'Field Officer',
     email: 'alex@example.org.nz',
-    phone: '+6421000001',
-    status: 'out',
-    location: 'Rangitikei River — Drift Dive Survey',
-    checkInTime: new Date(Date.now() - 20 * 60000).toISOString(), // 20m overdue
+    office: 'Mosgiel',
+    defaultInLocation: 'Mosgiel Office',
+    status: 'in',
+    location: 'Taieri River — Survey',
+    checkInTime: new Date(Date.now() - 85 * 60000).toISOString(),
     responsiblePersonId: 'demo-2',
     updatedBy: 'Alex Morgan',
     updatedAt: new Date(Date.now() - 180 * 60000).toISOString(),
@@ -55,9 +57,10 @@ const INITIAL_DEMO_STAFF = [
     name: 'Sarah Chen',
     role: 'Operations Manager',
     email: 'sarah@example.org.nz',
-    phone: '+6421000002',
+    office: 'Mosgiel',
+    defaultInLocation: 'Mosgiel Office',
     status: 'in',
-    location: 'Main Office',
+    location: 'Mosgiel Office',
     checkInTime: null,
     responsiblePersonId: null,
     updatedBy: 'Sarah Chen',
@@ -68,10 +71,11 @@ const INITIAL_DEMO_STAFF = [
     name: 'Liam Tāne',
     role: 'Fisheries Biologist',
     email: 'liam@example.org.nz',
-    phone: '+6421000003',
-    status: 'out',
-    location: 'Lake Taupō Hatchery',
-    checkInTime: new Date(Date.now() + 90 * 60000).toISOString(), // Due in 1.5h
+    office: 'Cromwell',
+    defaultInLocation: 'Cromwell Office',
+    status: 'in',
+    location: 'Clutha River',
+    checkInTime: new Date(Date.now() + 90 * 60000).toISOString(),
     responsiblePersonId: 'demo-2',
     updatedBy: 'Sarah Chen',
     updatedAt: new Date(Date.now() - 30 * 60000).toISOString(),
@@ -81,9 +85,10 @@ const INITIAL_DEMO_STAFF = [
     name: 'Emma Wilson',
     role: 'Communications',
     email: 'emma@example.org.nz',
-    phone: '+6421000004',
-    status: 'in',
-    location: 'Working from home',
+    office: 'Cromwell',
+    defaultInLocation: 'Working from home',
+    status: 'out',
+    location: 'Home',
     checkInTime: null,
     responsiblePersonId: null,
     updatedBy: 'Emma Wilson',
@@ -102,7 +107,6 @@ export default function App() {
 
   const [staff, setStaff] = useState([]);
   const [selectedIds, setSelectedIds] = useState([]);
-  const [search, setSearch] = useState('');
   const [filter, setFilter] = useState('all'); // 'all' | 'in' | 'out' | 'overdue'
   const [nowMs, setNowMs] = useState(Date.now());
 
@@ -198,12 +202,14 @@ export default function App() {
   }, [staff, nowMs]);
 
   const filteredStaff = useMemo(() => {
-    const q = search.trim().toLowerCase();
     const userEmail = user?.email?.toLowerCase() || '';
     const userName = currentActorName.toLowerCase();
     const isCurrentUser = (m) =>
       (userEmail && m.email?.toLowerCase() === userEmail) ||
       (userName && m.name?.toLowerCase() === userName);
+
+    const currentUserRecord = staff.find(isCurrentUser);
+    const myOffice = currentUserRecord?.office || '';
 
     return staff
       .filter((m) => {
@@ -211,21 +217,25 @@ export default function App() {
         if (filter === 'in' && m.status !== 'in') return false;
         if (filter === 'out' && m.status !== 'out') return false;
         if (filter === 'overdue' && !isOverdue) return false;
-        if (!q) return true;
-        return (
-          m.name?.toLowerCase().includes(q) ||
-          m.location?.toLowerCase().includes(q) ||
-          m.role?.toLowerCase().includes(q)
-        );
+        return true;
       })
       .sort((a, b) => {
-        // Always keep the logged-in user at the top, then alphabetical
+        // 1. Logged-in user always at the top
         const aMe = isCurrentUser(a) ? 1 : 0;
         const bMe = isCurrentUser(b) ? 1 : 0;
         if (aMe !== bMe) return bMe - aMe;
+
+        // 2. Same office as the logged-in user next
+        if (myOffice) {
+          const aSame = a.office === myOffice ? 1 : 0;
+          const bSame = b.office === myOffice ? 1 : 0;
+          if (aSame !== bSame) return bSame - aSame;
+        }
+
+        // 3. Alphabetical within each group
         return (a.name || '').localeCompare(b.name || '');
       });
-  }, [staff, search, filter, nowMs, user, currentActorName]);
+  }, [staff, filter, nowMs, user, currentActorName]);
 
   const saveDemoStaff = (next) => {
     setStaff(next);
@@ -286,9 +296,12 @@ export default function App() {
 
   const handleQuickToggle = async (member) => {
     const nextStatus = member.status === 'in' ? 'out' : 'in';
+    const defaultIn =
+      member.defaultInLocation ||
+      (member.office ? `${member.office} Office` : 'In Office');
     await applyUpdates([member], {
       status: nextStatus,
-      location: nextStatus === 'in' ? 'In Office' : 'Home',
+      location: nextStatus === 'in' ? defaultIn : 'Home',
       checkInTime: null,
       responsiblePersonId: null,
     });
@@ -298,21 +311,21 @@ export default function App() {
     name,
     role,
     email,
-    phone,
-    emergencyContactName = '',
-    emergencyContactPhone = '',
+    office = '',
+    defaultInLocation = '',
   }) => {
     const id = `staff_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+    const resolvedDefault =
+      defaultInLocation || (office ? `${office} Office` : 'In Office');
     const newMember = {
       id,
       name,
       role,
       email,
-      phone,
-      emergencyContactName,
-      emergencyContactPhone,
+      office,
+      defaultInLocation: resolvedDefault,
       status: 'in',
-      location: 'In Office',
+      location: resolvedDefault,
       checkInTime: null,
       responsiblePersonId: null,
       updatedBy: currentActorName,
@@ -331,27 +344,30 @@ export default function App() {
 
   const handleEditStaff = async (
     id,
-    {
-      name,
-      role,
-      email,
-      phone,
-      emergencyContactName = '',
-      emergencyContactPhone = '',
-    }
+    { name, role, email, office = '', defaultInLocation = '' }
   ) => {
+    const resolvedDefault =
+      defaultInLocation || (office ? `${office} Office` : 'In Office');
     const fields = {
       name,
       role,
       email,
-      phone,
-      emergencyContactName,
-      emergencyContactPhone,
+      office,
+      defaultInLocation: resolvedDefault,
     };
     if (!isFirebaseConfigured || !db) {
       saveDemoStaff(staff.map((m) => (m.id === id ? { ...m, ...fields } : m)));
     } else {
-      await setDoc(doc(db, 'staff', id), fields, { merge: true });
+      await setDoc(
+        doc(db, 'staff', id),
+        {
+          ...fields,
+          phone: deleteField(),
+          emergencyContactName: deleteField(),
+          emergencyContactPhone: deleteField(),
+        },
+        { merge: true }
+      );
     }
   };
 
@@ -368,17 +384,6 @@ export default function App() {
     setSelectedIds((prev) =>
       prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
     );
-  };
-
-  const toggleSelectAllVisible = () => {
-    const visibleIds = filteredStaff.map((m) => m.id);
-    const allSelected =
-      visibleIds.length > 0 && visibleIds.every((id) => selectedIds.includes(id));
-    if (allSelected) {
-      setSelectedIds((prev) => prev.filter((id) => !visibleIds.includes(id)));
-    } else {
-      setSelectedIds(Array.from(new Set([...selectedIds, ...visibleIds])));
-    }
   };
 
   if (authLoading) {
@@ -407,7 +412,7 @@ export default function App() {
 
       {/* Header */}
       <header className="bg-white border-b border-slate-200 sticky top-0 z-30">
-        <div className="max-w-6xl mx-auto px-4 py-3.5 flex items-center justify-between gap-4">
+        <div className="max-w-5xl mx-auto px-4 py-3.5 flex items-center justify-between gap-4">
           <div className="flex items-center gap-2.5">
             <div className="h-9 w-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center">
               <ShieldCheck className="h-5 w-5" />
@@ -445,44 +450,81 @@ export default function App() {
         </div>
       </header>
 
-      <main className="max-w-6xl mx-auto px-4 py-6 space-y-5">
-        {/* Stats Bar */}
-        <div className="grid grid-cols-3 gap-3 sm:gap-4">
+      <main className="max-w-5xl mx-auto px-4 py-5 space-y-4">
+        {/* Filterable Stats Bar */}
+        <div className="grid grid-cols-3 gap-3">
           <button
             type="button"
             onClick={() => setFilter(filter === 'in' ? 'all' : 'in')}
-            className={`text-left p-4 rounded-xl border bg-white transition ${
-              filter === 'in' ? 'border-emerald-500 ring-2 ring-emerald-500/20' : 'border-slate-200 hover:border-slate-300'
+            className={`text-left p-3.5 rounded-xl border transition ${
+              filter === 'in'
+                ? 'bg-emerald-50 border-emerald-500 ring-2 ring-emerald-500/20'
+                : 'bg-white border-slate-200 hover:border-slate-300'
             }`}
           >
-            <div className="text-xs font-medium text-slate-500 uppercase">In (Working)</div>
-            <div className="text-2xl font-bold text-emerald-600 mt-1">{stats.inCount}</div>
+            <div className="flex items-center justify-between gap-1">
+              <span className="text-xs font-semibold text-slate-500 uppercase">
+                In (Working)
+              </span>
+              {filter === 'in' && (
+                <span className="text-[10px] font-semibold text-emerald-700">
+                  Filtered
+                </span>
+              )}
+            </div>
+            <div className="text-2xl font-bold text-emerald-600 mt-0.5">
+              {stats.inCount}
+            </div>
           </button>
 
           <button
             type="button"
             onClick={() => setFilter(filter === 'out' ? 'all' : 'out')}
-            className={`text-left p-4 rounded-xl border bg-white transition ${
-              filter === 'out' ? 'border-slate-500 ring-2 ring-slate-500/20' : 'border-slate-200 hover:border-slate-300'
+            className={`text-left p-3.5 rounded-xl border transition ${
+              filter === 'out'
+                ? 'bg-slate-100 border-slate-500 ring-2 ring-slate-500/20'
+                : 'bg-white border-slate-200 hover:border-slate-300'
             }`}
           >
-            <div className="text-xs font-medium text-slate-500 uppercase">Out (Off Clock)</div>
-            <div className="text-2xl font-bold text-slate-600 mt-1">{stats.outCount}</div>
+            <div className="flex items-center justify-between gap-1">
+              <span className="text-xs font-semibold text-slate-500 uppercase">
+                Out (Off Clock)
+              </span>
+              {filter === 'out' && (
+                <span className="text-[10px] font-semibold text-slate-700">
+                  Filtered
+                </span>
+              )}
+            </div>
+            <div className="text-2xl font-bold text-slate-600 mt-0.5">
+              {stats.outCount}
+            </div>
           </button>
 
           <button
             type="button"
             onClick={() => setFilter(filter === 'overdue' ? 'all' : 'overdue')}
-            className={`text-left p-4 rounded-xl border transition ${
-              stats.overdueCount > 0 ? 'bg-red-50 border-red-300' : 'bg-white border-slate-200'
+            className={`text-left p-3.5 rounded-xl border transition ${
+              stats.overdueCount > 0
+                ? 'bg-red-50 border-red-300'
+                : 'bg-white border-slate-200 hover:border-slate-300'
             } ${filter === 'overdue' ? 'ring-2 ring-red-500/30 border-red-500' : ''}`}
           >
-            <div className="flex items-center gap-1 text-xs font-medium text-slate-500 uppercase">
-              {stats.overdueCount > 0 && <AlertTriangle className="h-3.5 w-3.5 text-red-600" />}
-              Overdue
+            <div className="flex items-center justify-between gap-1">
+              <span className="flex items-center gap-1 text-xs font-semibold text-slate-500 uppercase">
+                {stats.overdueCount > 0 && (
+                  <AlertTriangle className="h-3.5 w-3.5 text-red-600" />
+                )}
+                Overdue
+              </span>
+              {filter === 'overdue' && (
+                <span className="text-[10px] font-semibold text-red-700">
+                  Filtered
+                </span>
+              )}
             </div>
             <div
-              className={`text-2xl font-bold mt-1 ${
+              className={`text-2xl font-bold mt-0.5 ${
                 stats.overdueCount > 0 ? 'text-red-600' : 'text-slate-400'
               }`}
             >
@@ -491,53 +533,8 @@ export default function App() {
           </button>
         </div>
 
-        {/* Search & Filter Toolbar */}
-        <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
-          <div className="relative flex-1 max-w-md">
-            <Search className="h-4 w-4 text-slate-400 absolute left-3 top-2.5" />
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search name, location, or role..."
-              className="w-full rounded-lg border border-slate-300 bg-white pl-9 pr-3 py-2 text-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
-            />
-          </div>
-
-          <div className="flex items-center gap-2 flex-wrap">
-            {['all', 'in', 'out', 'overdue'].map((f) => (
-              <button
-                key={f}
-                type="button"
-                onClick={() => setFilter(f)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold capitalize transition ${
-                  filter === f
-                    ? 'bg-slate-900 text-white'
-                    : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-100'
-                }`}
-              >
-                {f}
-              </button>
-            ))}
-
-            <button
-              type="button"
-              disabled={selectedMembers.length === 0}
-              onClick={() => setBulkModalMembers(selectedMembers)}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
-                selectedMembers.length > 0
-                  ? 'bg-emerald-600 text-white hover:bg-emerald-700'
-                  : 'bg-white border border-slate-200 text-slate-400 cursor-not-allowed'
-              }`}
-            >
-              <Edit3 className="h-3.5 w-3.5" />
-              Update Multiple{selectedMembers.length > 0 ? ` (${selectedMembers.length})` : ''}
-            </button>
-          </div>
-        </div>
-
         {/* Staff List */}
-        <div className="space-y-2.5">
+        <div className="space-y-2">
           {filteredStaff.map((member) => (
             <StaffRow
               key={member.id}

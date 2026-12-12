@@ -26,6 +26,19 @@ admin.initializeApp({
 const db = admin.firestore();
 const ESCALATION_MINUTES = Number(process.env.ESCALATION_MINUTES || 15);
 
+function formatDuration(totalMinutes) {
+  const mins = Math.max(1, Math.floor(totalMinutes));
+  if (mins < 60) return `${mins}m`;
+  const totalHours = Math.floor(mins / 60);
+  const remMins = mins % 60;
+  if (totalHours < 24) {
+    return remMins > 0 ? `${totalHours}h ${remMins}m` : `${totalHours}h`;
+  }
+  const days = Math.floor(totalHours / 24);
+  const remHours = totalHours % 24;
+  return remHours > 0 ? `${days}d ${remHours}h` : `${days}d`;
+}
+
 async function sendEmail(toEmail, subject, text) {
   const host = process.env.SMTP_HOST;
   const user = process.env.SMTP_USER;
@@ -163,36 +176,26 @@ async function run() {
     if (Number.isNaN(dueMs) || nowMs <= dueMs) continue;
 
     const overdueMins = Math.floor((nowMs - dueMs) / 60000);
+    const overdueLabel = formatDuration(overdueMins);
     const locationText = member.location || 'No location recorded';
     const resp = member.responsiblePersonId
       ? staffMap[member.responsiblePersonId]
       : null;
-    const iceParts = [
-      member.emergencyContactName,
-      member.emergencyContactPhone,
-    ].filter(Boolean);
-    const iceText = iceParts.length > 0 ? ` | Emergency Contact: ${iceParts.join(' — ')}` : '';
-    const phoneText = member.phone ? ` | Mobile: ${member.phone}` : '';
 
-    // Stage 1: Notify the person themselves (and @mention them + responsible person in Teams)
+    // Stage 1: Notify only the overdue person (@mention them only; list responsible person in plain text)
     if (!member.overdueAlertSentAt) {
       const title = `Overdue Check-In: ${member.name}`;
-      const msg = `${member.name} is ${overdueMins} min overdue for check-in. Location: ${locationText}. Please check in on the In/Out Board.`;
-      const teamsMentions = [member, resp].filter((p) => p?.email);
+      const msg = `${member.name} is ${overdueLabel} overdue for check-in. Location: ${locationText}. Please check in on the In/Out Board.`;
+      const teamsMentions = [member].filter((p) => p?.email);
       const memberTag = member.email ? `<at>${member.name}</at>` : member.name;
-      const respTag = resp
-        ? resp.email
-          ? ` (Responsible: <at>${resp.name}</at>)`
-          : ` (Responsible: ${resp.name})`
-        : '';
-      const teamsMsg = `${memberTag} is **${overdueMins} min overdue** for check-in.${respTag}\n\nLocation: ${locationText}${phoneText}${iceText}\n\nPlease check in on the In/Out Board.`;
+      const respNote = resp ? ` (Responsible: ${resp.name})` : '';
+      const teamsMsg = `${memberTag} is **${overdueLabel} overdue** for check-in.${respNote}\n\nLocation: ${locationText}\n\nPlease check in on the In/Out Board.`;
       console.log('[Stage 1]', msg);
 
       await Promise.all([
         sendEmail(member.email, title, msg),
         sendTeamsMessage(title, teamsMsg, teamsMentions),
         sendNtfy(title, msg),
-        sendTwilioSms(member.phone, msg),
       ]);
 
       await db
@@ -201,25 +204,24 @@ async function run() {
         .update({ overdueAlertSentAt: nowIso });
     }
 
-    // Stage 2: Escalate to Responsible Person after ESCALATION_MINUTES
+    // Stage 2: Escalate to Responsible Person after ESCALATION_MINUTES (@mention responsible person & overdue person)
     if (
       overdueMins >= ESCALATION_MINUTES &&
       !member.responsibleAlertSentAt &&
       resp
     ) {
-      const title = `ESCALATION: ${member.name} still overdue (${overdueMins}m)`;
-      const msg = `Attention ${resp.name}: ${member.name} is ${overdueMins} min overdue and has not checked in. Last known location: ${locationText}.${phoneText}${iceText}`;
+      const title = `ESCALATION: ${member.name} still overdue (${overdueLabel})`;
+      const msg = `Attention ${resp.name}: ${member.name} is ${overdueLabel} overdue and has not checked in. Last known location: ${locationText}.`;
       const teamsMentions = [resp, member].filter((p) => p?.email);
       const respTag = resp.email ? `<at>${resp.name}</at>` : resp.name;
       const memberTag = member.email ? `<at>${member.name}</at>` : member.name;
-      const teamsMsg = `Attention ${respTag}: ${memberTag} is **${overdueMins} min overdue** and has not checked in.\n\nLast known location: ${locationText}${phoneText}${iceText}`;
+      const teamsMsg = `Attention ${respTag}: ${memberTag} is **${overdueLabel} overdue** and has not checked in.\n\nLast known location: ${locationText}`;
       console.log('[Stage 2]', msg);
 
       await Promise.all([
         sendEmail(resp.email, title, msg),
         sendTeamsMessage(title, teamsMsg, teamsMentions),
         sendNtfy(title, msg),
-        sendTwilioSms(resp.phone, msg),
       ]);
 
       await db

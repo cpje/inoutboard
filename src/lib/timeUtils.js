@@ -71,6 +71,22 @@ export function getOverdueInfo(member, nowMs = Date.now()) {
 }
 
 /**
+ * Format an overdue duration in minutes into a readable string like "45m", "2h 15m", or "3d 13h"
+ */
+export function formatDuration(totalMinutes) {
+  const mins = Math.max(1, Math.floor(totalMinutes));
+  if (mins < 60) return `${mins}m`;
+  const totalHours = Math.floor(mins / 60);
+  const remMins = mins % 60;
+  if (totalHours < 24) {
+    return remMins > 0 ? `${totalHours}h ${remMins}m` : `${totalHours}h`;
+  }
+  const days = Math.floor(totalHours / 24);
+  const remHours = totalHours % 24;
+  return remHours > 0 ? `${days}d ${remHours}h` : `${days}d`;
+}
+
+/**
  * Convert a Date or ISO string to the value format required by <input type="datetime-local">
  */
 export function toDatetimeLocalValue(value) {

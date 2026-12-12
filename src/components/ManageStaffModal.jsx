@@ -1,6 +1,9 @@
 import React, { useState } from 'react';
 import { X, UserPlus, Trash2, Edit3 } from 'lucide-react';
 
+const OFFICES = ['Mosgiel', 'Cromwell'];
+const DEFAULT_IN_PRESETS = ['Mosgiel Office', 'Cromwell Office', 'Working from home'];
+
 export default function ManageStaffModal({
   isOpen,
   onClose,
@@ -13,9 +16,8 @@ export default function ManageStaffModal({
   const [name, setName] = useState('');
   const [role, setRole] = useState('');
   const [email, setEmail] = useState('');
-  const [phone, setPhone] = useState('');
-  const [emergencyContactName, setEmergencyContactName] = useState('');
-  const [emergencyContactPhone, setEmergencyContactPhone] = useState('');
+  const [office, setOffice] = useState('');
+  const [defaultInLocation, setDefaultInLocation] = useState('');
 
   if (!isOpen) return null;
 
@@ -24,9 +26,8 @@ export default function ManageStaffModal({
     setName('');
     setRole('');
     setEmail('');
-    setPhone('');
-    setEmergencyContactName('');
-    setEmergencyContactPhone('');
+    setOffice('');
+    setDefaultInLocation('');
   };
 
   const handleStartEdit = (member) => {
@@ -34,21 +35,21 @@ export default function ManageStaffModal({
     setName(member.name || '');
     setRole(member.role || '');
     setEmail(member.email || '');
-    setPhone(member.phone || '');
-    setEmergencyContactName(member.emergencyContactName || '');
-    setEmergencyContactPhone(member.emergencyContactPhone || '');
+    setOffice(member.office || '');
+    setDefaultInLocation(member.defaultInLocation || '');
   };
 
   const handleSubmit = (e) => {
     e.preventDefault();
     if (!name.trim()) return;
+    const resolvedDefault =
+      defaultInLocation.trim() || (office ? `${office} Office` : 'In Office');
     const payload = {
       name: name.trim(),
       role: role.trim(),
       email: email.trim(),
-      phone: phone.trim(),
-      emergencyContactName: emergencyContactName.trim(),
-      emergencyContactPhone: emergencyContactPhone.trim(),
+      office,
+      defaultInLocation: resolvedDefault,
     };
     if (editingId) {
       onEditStaff(editingId, payload);
@@ -64,7 +65,7 @@ export default function ManageStaffModal({
         <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100">
           <div className="flex items-center gap-2">
             <UserPlus className="h-5 w-5 text-emerald-600" />
-            <h2 className="text-lg font-bold text-slate-900">Manage Team Members</h2>
+            <h2 className="text-lg font-bold text-slate-900">Manage Team</h2>
           </div>
           <button
             type="button"
@@ -96,39 +97,66 @@ export default function ManageStaffModal({
                 type="text"
                 value={role}
                 onChange={(e) => setRole(e.target.value)}
-                placeholder="Role / Team (optional)"
+                placeholder="Role (optional)"
                 className="rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white focus:border-emerald-500 focus:outline-none"
               />
               <input
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="Email (for overdue alerts)"
+                placeholder="Work Email (for Teams alerts)"
                 className="rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white focus:border-emerald-500 focus:outline-none"
               />
-              <input
-                type="tel"
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                placeholder="Mobile e.g. +6421... (for SMS)"
+              <select
+                value={office}
+                onChange={(e) => {
+                  const nextOffice = e.target.value;
+                  setOffice(nextOffice);
+                  if (!defaultInLocation && nextOffice) {
+                    setDefaultInLocation(`${nextOffice} Office`);
+                  }
+                }}
                 className="rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white focus:border-emerald-500 focus:outline-none"
-              />
+              >
+                <option value="">— Office —</option>
+                {OFFICES.map((o) => (
+                  <option key={o} value={o}>
+                    {o}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium text-slate-600 mb-1">
+                Default Sign-In Location (used for 1-click Sign In)
+              </label>
               <input
                 type="text"
-                value={emergencyContactName}
-                onChange={(e) => setEmergencyContactName(e.target.value)}
-                placeholder="Emergency Contact Name"
-                className="rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white focus:border-emerald-500 focus:outline-none"
+                value={defaultInLocation}
+                onChange={(e) => setDefaultInLocation(e.target.value)}
+                placeholder="e.g., Mosgiel Office, Cromwell Office, Working from home"
+                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white focus:border-emerald-500 focus:outline-none"
               />
-              <input
-                type="tel"
-                value={emergencyContactPhone}
-                onChange={(e) => setEmergencyContactPhone(e.target.value)}
-                placeholder="Emergency Contact Phone"
-                className="rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white focus:border-emerald-500 focus:outline-none"
-              />
+              <div className="flex flex-wrap gap-1.5 mt-1.5">
+                {DEFAULT_IN_PRESETS.map((loc) => (
+                  <button
+                    key={loc}
+                    type="button"
+                    onClick={() => setDefaultInLocation(loc)}
+                    className={`px-2 py-0.5 rounded text-xs transition ${
+                      defaultInLocation === loc
+                        ? 'bg-emerald-600 text-white'
+                        : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-100'
+                    }`}
+                  >
+                    {loc}
+                  </button>
+                ))}
+              </div>
             </div>
-            <div className="flex items-center gap-2">
+
+            <div className="flex items-center gap-2 pt-1">
               <button
                 type="submit"
                 className="px-4 py-2 rounded-lg bg-emerald-600 text-sm font-semibold text-white hover:bg-emerald-700 transition"
@@ -160,19 +188,23 @@ export default function ManageStaffModal({
                   }`}
                 >
                   <div>
-                    <div className="font-medium text-slate-900">{m.name}</div>
-                    <div className="text-xs text-slate-500">
-                      {[m.role, m.email, m.phone].filter(Boolean).join(' • ') ||
-                        'No contact info'}
+                    <div className="font-medium text-slate-900 flex items-center gap-2">
+                      <span>{m.name}</span>
+                      {m.office && (
+                        <span className="text-[11px] font-medium px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">
+                          {m.office}
+                        </span>
+                      )}
                     </div>
-                    {(m.emergencyContactName || m.emergencyContactPhone) && (
-                      <div className="text-xs text-red-600/90 mt-0.5">
-                        ICE:{' '}
-                        {[m.emergencyContactName, m.emergencyContactPhone]
-                          .filter(Boolean)
-                          .join(' — ')}
-                      </div>
-                    )}
+                    <div className="text-xs text-slate-500">
+                      {[
+                        m.role,
+                        m.defaultInLocation ? `Default: ${m.defaultInLocation}` : null,
+                        m.email,
+                      ]
+                        .filter(Boolean)
+                        .join(' · ') || 'No extra details'}
+                    </div>
                   </div>
                   <div className="flex items-center gap-1">
                     <button
