@@ -34,6 +34,7 @@ const DEFAULT_LOCATIONS_LOWER = new Set([
   'mosgiel office',
   'cromwell office',
   'working from home',
+  'out',
   'home',
   'toil',
   'lunch',
@@ -198,8 +199,18 @@ export default function App() {
     return () => unsub();
   }, [user]);
 
-  const currentActorName =
-    user?.displayName || user?.email?.split('@')[0] || 'Unknown';
+  const currentActorName = useMemo(() => {
+    const userEmail = user?.email?.toLowerCase() || '';
+    const myProfile = userEmail
+      ? staff.find((m) => m.email?.toLowerCase() === userEmail)
+      : null;
+    return (
+      myProfile?.name ||
+      user?.displayName ||
+      user?.email?.split('@')[0] ||
+      'Unknown'
+    );
+  }, [staff, user]);
 
   const staffById = useMemo(() => {
     const map = {};
@@ -334,7 +345,7 @@ export default function App() {
       (member.office ? `${member.office} Office` : 'In Office');
     await applyUpdates([member], {
       status: nextStatus,
-      location: nextStatus === 'in' ? defaultIn : 'Home',
+      location: nextStatus === 'in' ? defaultIn : 'Out',
       checkInTime: null,
       responsiblePersonId: null,
     });

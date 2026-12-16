@@ -113,7 +113,11 @@ export default function StaffRow({
           className="text-xs text-slate-400 dark:text-slate-500"
           title={`Updated by ${member.updatedBy || 'Unknown'} · ${formatDateTime(member.updatedAt)}`}
         >
-          {formatRelativeTime(member.updatedAt)}
+          {member.updatedBy &&
+          member.updatedBy.trim().toLowerCase() !==
+            (member.name || '').trim().toLowerCase()
+            ? `by ${member.updatedBy} · ${formatRelativeTime(member.updatedAt)}`
+            : formatRelativeTime(member.updatedAt)}
         </span>
 
         <div className="flex items-center gap-1.5">
@@ -122,7 +126,7 @@ export default function StaffRow({
             onClick={() => onQuickToggle(member)}
             title={
               isIn
-                ? 'Sign out (Home)'
+                ? 'Sign out'
                 : `Sign in (${member.defaultInLocation || (member.office ? `${member.office} Office` : 'In Office')})`
             }
             className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold transition ${
