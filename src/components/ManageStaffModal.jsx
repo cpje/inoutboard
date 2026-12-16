@@ -14,7 +14,6 @@ export default function ManageStaffModal({
 }) {
   const [editingId, setEditingId] = useState(null);
   const [name, setName] = useState('');
-  const [role, setRole] = useState('');
   const [email, setEmail] = useState('');
   const [office, setOffice] = useState('');
   const [defaultInLocation, setDefaultInLocation] = useState('');
@@ -24,7 +23,6 @@ export default function ManageStaffModal({
   const resetForm = () => {
     setEditingId(null);
     setName('');
-    setRole('');
     setEmail('');
     setOffice('');
     setDefaultInLocation('');
@@ -33,7 +31,6 @@ export default function ManageStaffModal({
   const handleStartEdit = (member) => {
     setEditingId(member.id);
     setName(member.name || '');
-    setRole(member.role || '');
     setEmail(member.email || '');
     setOffice(member.office || '');
     setDefaultInLocation(member.defaultInLocation || '');
@@ -46,7 +43,6 @@ export default function ManageStaffModal({
       defaultInLocation.trim() || (office ? `${office} Office` : 'In Office');
     const payload = {
       name: name.trim(),
-      role: role.trim(),
       email: email.trim(),
       office,
       defaultInLocation: resolvedDefault,
@@ -93,20 +89,6 @@ export default function ManageStaffModal({
                 placeholder="Full Name *"
                 className="rounded-lg border border-slate-300 dark:border-slate-700 px-3 py-2 text-sm bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:border-sky-500 focus:outline-none"
               />
-              <input
-                type="text"
-                value={role}
-                onChange={(e) => setRole(e.target.value)}
-                placeholder="Role (optional)"
-                className="rounded-lg border border-slate-300 dark:border-slate-700 px-3 py-2 text-sm bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:border-sky-500 focus:outline-none"
-              />
-              <input
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="Work Email (for Teams alerts)"
-                className="rounded-lg border border-slate-300 dark:border-slate-700 px-3 py-2 text-sm bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:border-sky-500 focus:outline-none"
-              />
               <select
                 value={office}
                 onChange={(e) => {
@@ -125,6 +107,13 @@ export default function ManageStaffModal({
                   </option>
                 ))}
               </select>
+              <input
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="Work Email (for Teams alerts)"
+                className="sm:col-span-2 rounded-lg border border-slate-300 dark:border-slate-700 px-3 py-2 text-sm bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:border-sky-500 focus:outline-none"
+              />
             </div>
 
             <div>
@@ -200,7 +189,6 @@ export default function ManageStaffModal({
                     </div>
                     <div className="text-xs text-slate-500 dark:text-slate-400">
                       {[
-                        m.role,
                         m.defaultInLocation ? `Default: ${m.defaultInLocation}` : null,
                         m.email,
                       ]

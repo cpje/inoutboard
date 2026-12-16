@@ -24,7 +24,6 @@ export default function StaffRow({
 }) {
   const { isOverdue, overdueMinutes } = getOverdueInfo(member, nowMs);
   const isIn = member.status === 'in';
-  const subtitle = [member.role, member.office].filter(Boolean).join(' · ');
 
   return (
     <div
@@ -71,11 +70,6 @@ export default function StaffRow({
           <div className="font-semibold text-slate-900 dark:text-slate-100 truncate leading-snug">
             {member.name}
           </div>
-          {subtitle && (
-            <div className="text-xs text-slate-500 dark:text-slate-400 truncate">
-              {subtitle}
-            </div>
-          )}
         </div>
       </div>
 

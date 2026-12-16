@@ -342,7 +342,6 @@ export default function App() {
 
   const handleAddStaff = async ({
     name,
-    role,
     email,
     office = '',
     defaultInLocation = '',
@@ -353,7 +352,6 @@ export default function App() {
     const newMember = {
       id,
       name,
-      role,
       email,
       office,
       defaultInLocation: resolvedDefault,
@@ -377,13 +375,12 @@ export default function App() {
 
   const handleEditStaff = async (
     id,
-    { name, role, email, office = '', defaultInLocation = '' }
+    { name, email, office = '', defaultInLocation = '' }
   ) => {
     const resolvedDefault =
       defaultInLocation || (office ? `${office} Office` : 'In Office');
     const fields = {
       name,
-      role,
       email,
       office,
       defaultInLocation: resolvedDefault,
@@ -395,6 +392,7 @@ export default function App() {
         doc(db, 'staff', id),
         {
           ...fields,
+          role: deleteField(),
           phone: deleteField(),
           emergencyContactName: deleteField(),
           emergencyContactPhone: deleteField(),
